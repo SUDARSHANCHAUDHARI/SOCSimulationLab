@@ -1,4 +1,5 @@
 from pathlib import Path
+import tempfile
 import unittest
 
 from soc_simulation import (
@@ -8,6 +9,7 @@ from soc_simulation import (
     build_triage_report,
     load_expected_scenarios,
     load_logs,
+    md_escape,
     run_detections,
     summarize_simulation,
 )
@@ -54,6 +56,26 @@ class SOCSimulationTests(unittest.TestCase):
         self.assertIn("Credential Access", summary["tactic_counts"])
         self.assertIn("Recommended action", timeline)
         self.assertIn("High Priority Detections", triage)
+
+    def test_md_escape_neutralises_markdown_and_html(self) -> None:
+        self.assertEqual(
+            "a\\|b \\[x\\]\\` &lt;img&gt; &amp; \\\\ next",
+            md_escape("a|b [x]` <img> & \\\nnext"),
+        )
+
+    def test_timeline_escapes_untrusted_log_line(self) -> None:
+        detections = run_detections(["2026-01-01T00:00:00Z scan src=1.2.3.4 `<script>alert(1)</script>` [x](http://e)"])
+        timeline = build_timeline(detections)
+
+        self.assertNotIn("<script>", timeline)
+        self.assertNotIn("[x](", timeline)
+        self.assertIn("&lt;script&gt;", timeline)
+
+    def test_indented_comment_lines_are_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "events.log"
+            path.write_text("  # scan note\n2026-01-01T00:00:00Z firewall scan src=1.2.3.4\n", encoding="utf-8")
+            self.assertEqual(["2026-01-01T00:00:00Z firewall scan src=1.2.3.4"], load_logs(path))
 
 
 if __name__ == "__main__":

@@ -10,6 +10,14 @@ from pathlib import Path
 from detections import login_detection, scan_detection, shell_detection
 from detections.types import Detection
 
+_MD_SPECIAL = str.maketrans({c: "\\" + c for c in "|[]`"})
+
+
+def md_escape(text: str) -> str:
+    """Escape untrusted log/scenario text before writing it into Markdown reports."""
+    text = text.replace("\\", "\\\\").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return " ".join(text.translate(_MD_SPECIAL).splitlines())
+
 
 def load_expected_scenarios(paths: list[Path]) -> list[str]:
     expected: list[str] = []
@@ -22,7 +30,7 @@ def load_expected_scenarios(paths: list[Path]) -> list[str]:
 
 
 def load_logs(path: Path) -> list[str]:
-    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.lstrip().startswith("#")]
 
 
 def run_detections(lines: list[str]) -> list[Detection]:
@@ -66,13 +74,13 @@ def build_timeline(detections: list[Detection]) -> str:
     for index, detection in enumerate(sorted(detections, key=lambda item: item.timestamp), start=1):
         lines.extend(
             [
-                f"## {index}. {detection.timestamp} - {detection.title}",
+                f"## {index}. {md_escape(detection.timestamp)} - {detection.title}",
                 "",
                 f"- Category: {detection.category}",
                 f"- Severity: {detection.severity}",
-                f"- Source: {detection.source}",
+                f"- Source: {md_escape(detection.source)}",
                 f"- MITRE tactic: {detection.mitre_tactic}",
-                f"- Evidence: `{detection.evidence}`",
+                f"- Evidence: {md_escape(detection.evidence)}",
                 f"- Recommended action: {detection.recommended_action}",
                 "",
             ]
@@ -93,13 +101,13 @@ def build_gap_report(expected: list[str], gap_summary: dict[str, list[str]]) -> 
         "## Covered",
         "",
     ]
-    lines.extend(f"- {category}" for category in gap_summary["covered"] or ["None"])
+    lines.extend(f"- {md_escape(category)}" for category in gap_summary["covered"] or ["None"])
     lines.extend(["", "## Missing", ""])
     for category in gap_summary["missing"] or ["None"]:
         if category == "shell":
             lines.append("- shell: add outbound process/network telemetry for command execution and reverse-shell patterns")
         else:
-            lines.append(f"- {category}")
+            lines.append(f"- {md_escape(category)}")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -116,10 +124,10 @@ def build_triage_report(detections: list[Detection], gaps: dict[str, list[str]])
     for detection in high_priority:
         lines.extend(
             [
-                f"### {detection.timestamp} - {detection.title}",
+                f"### {md_escape(detection.timestamp)} - {detection.title}",
                 "",
                 f"- Category: {detection.category}",
-                f"- Source: {detection.source}",
+                f"- Source: {md_escape(detection.source)}",
                 f"- Tactic: {detection.mitre_tactic}",
                 f"- Action: {detection.recommended_action}",
                 "",
@@ -129,7 +137,7 @@ def build_triage_report(detections: list[Detection], gaps: dict[str, list[str]])
     if not gaps["missing"]:
         lines.append("No expected signals are missing.")
     for category in gaps["missing"]:
-        lines.append(f"- {category}")
+        lines.append(f"- {md_escape(category)}")
     return "\n".join(lines).rstrip() + "\n"
 
 
