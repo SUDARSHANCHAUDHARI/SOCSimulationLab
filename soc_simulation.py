@@ -147,6 +147,11 @@ def main() -> None:
     parser.add_argument("--scenarios", nargs="+", type=Path, default=sorted(Path("attack-scenarios").glob("*.yaml")))
     parser.add_argument("--reports-dir", type=Path, default=Path("reports"))
     args = parser.parse_args()
+    for path in (args.logs, *args.scenarios):
+        if path.is_dir() or not path.exists():
+            parser.error(f"input file not found: {path}")
+    if not args.scenarios:
+        parser.error("no scenario files found in attack-scenarios/; pass --scenarios")
 
     expected = load_expected_scenarios(args.scenarios)
     detections = run_detections(load_logs(args.logs))
