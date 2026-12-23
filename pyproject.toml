@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "socsimulationlab"
-version = "1.0.0"
+version = "1.0.3"
 description = "End-to-end SOC workflow simulator that maps attack scenarios to collected logs and visibility gaps"
 readme = "README.md"
 license = { file = "LICENSE" }
