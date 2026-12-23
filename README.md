@@ -67,16 +67,16 @@ python3 main.py --help
 Run the simulator against the included scenarios and logs:
 
 ```bash
-python3 main.py --logs data/collected-logs.log --scenarios attack-scenarios/*.yaml --out reports/report.md
+python3 main.py --logs data/collected-events.log --scenarios attack-scenarios/*.yaml --reports-dir reports
 ```
 
 Generated outputs in `reports/`:
 
 - `detections.json` — per-module detection results
-- `coverage.json` — scenario-to-detection coverage map
 - `summary.json` — overall coverage score and gaps
-- `report.md` — Markdown SOC scorecard
-- `triage.md` — analyst triage checklist
+- `gap_analysis.md` — expected signals that were not detected
+- `incident_timeline.md` — chronological incident timeline
+- `triage_handoff.md` — analyst triage handoff
 
 ## Project Structure
 
